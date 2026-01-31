@@ -215,6 +215,47 @@ Deno.test("getGlobalMarks", async (t) => {
       assertEquals(result[1].path, "/project/main.ts");
     },
   );
+  await t.step(
+    "should not include bufNr when pos[0] is 0",
+    async () => {
+      // Arrange
+      const denops = createMockDenops({
+        globalMarks: [
+          { mark: "'A", pos: [0, 10, 5, 0], file: "/project/file.ts" },
+        ],
+        readableFiles: new Set(["/project/file.ts"]),
+      });
+      const repo = createMarkRepository();
+
+      // Act
+      const result = await repo.getGlobalMarks(denops, "/project");
+
+      // Assert
+      assertEquals(result.length, 1);
+      assertEquals("bufNr" in result[0], false);
+    },
+  );
+
+  await t.step(
+    "should include bufNr when pos[0] is positive",
+    async () => {
+      // Arrange
+      const denops = createMockDenops({
+        globalMarks: [
+          { mark: "'A", pos: [3, 10, 5, 0], file: "/project/file.ts" },
+        ],
+        readableFiles: new Set(["/project/file.ts"]),
+      });
+      const repo = createMarkRepository();
+
+      // Act
+      const result = await repo.getGlobalMarks(denops, "/project");
+
+      // Assert
+      assertEquals(result.length, 1);
+      assertEquals(result[0].bufNr, 3);
+    },
+  );
 });
 
 Deno.test("getLocalMarks", async (t) => {
@@ -278,6 +319,27 @@ Deno.test("getLocalMarks", async (t) => {
     assertEquals(result.length, 1);
     assertEquals(result[0].mark, "a");
   });
+
+  await t.step(
+    "should set bufNr from the argument, not from pos[0]",
+    async () => {
+      // Arrange
+      const denops = createMockDenops({
+        localMarks: [
+          { mark: "'a", pos: [0, 10, 1, 0] },
+        ],
+        fullPath: "/current/file.ts",
+      });
+      const repo = createMarkRepository();
+
+      // Act
+      const result = await repo.getLocalMarks(denops, 5);
+
+      // Assert
+      assertEquals(result.length, 1);
+      assertEquals(result[0].bufNr, 5);
+    },
+  );
 });
 
 Deno.test("deleteMark", async (t) => {

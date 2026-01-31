@@ -23,20 +23,24 @@ const isValidMarkName = (mark: string): boolean => {
 const convertVimMarkToActionData = (
   vimMark: VimMark,
   isLocal: boolean,
-  bufferPath?: string,
+  localBuffer?: { path: string; bufNr: number },
 ): ActionData => {
-  const [bufNr, lineNr, col] = vimMark.pos;
+  const [posBufNr, lineNr, col] = vimMark.pos;
   const markName = vimMark.mark.slice(1);
-  const path = isLocal ? bufferPath ?? "" : vimMark.file ?? "";
+  const path = isLocal ? localBuffer?.path ?? "" : vimMark.file ?? "";
+  const bufNr = isLocal ? localBuffer?.bufNr : posBufNr > 0 ? posBufNr : undefined;
 
-  return {
+  const data: ActionData = {
     mark: markName,
     path,
     lineNr,
     col,
-    bufNr,
     isLocal,
   };
+  if (bufNr !== undefined) {
+    data.bufNr = bufNr;
+  }
+  return data;
 };
 
 const filterValidMarks = (
@@ -101,7 +105,7 @@ export const createMarkRepository = (): MarkRepository => ({
     const validMarks = filterValidMarks(marks);
 
     return validMarks.map((mark) =>
-      convertVimMarkToActionData(mark, true, fullPath)
+      convertVimMarkToActionData(mark, true, { path: fullPath, bufNr })
     );
   },
 

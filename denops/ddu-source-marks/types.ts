@@ -5,7 +5,7 @@ export type ActionData = {
   path: string;
   lineNr: number;
   col: number;
-  bufNr: number;
+  bufNr?: number;
   isLocal: boolean;
 };
 
@@ -20,8 +20,6 @@ export type VimMark = {
   pos: [number, number, number, number]; // [bufnr, lnum, col, off]
   file?: string;
 };
-
-export type KindParams = Record<string, never>;
 
 export type MarkRepository = {
   getGlobalMarks(denops: Denops, cwd: string): Promise<ActionData[]>;
